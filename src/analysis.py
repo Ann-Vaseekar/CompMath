@@ -122,6 +122,10 @@ def convergence(diffusivity, x, y, t, n, solver, nt=None, nt_scale=None,
         h = (x[1] - x[0]) / (n - 1)
         lam_h = 8 * diffusivity * np.sin(np.pi * h / 2) ** 2 / h**2   # assumes unit square
 
+        order = 2 if solver.__name__ == "crank_nicolson" else 1
+        label = "error/(dt^2)" if order == 2 else "error/dt"
+
+
         for i in tqdm.tqdm(range(len(nt))):
             xg, yg = Grid2D(x, y, n, n)
             dt = t / nt[i]
@@ -129,7 +133,7 @@ def convergence(diffusivity, x, y, t, n, solver, nt=None, nt_scale=None,
             u_ref = np.exp(-lam_h * t) * u
             u_numeric, _ = solver(u, x, y, n, n, diffusivity, t, nt[i], save_every=nt[i])
             error[i] = error_calculations(u_ref, u_numeric[-1], type=error_type)
-            print(f"nt={nt[i]}, dt={dt:.2e}: error/dt = {error[i]/dt:.4g}")
+            print(f"nt={nt[i]}, dt={dt:.2e}: {label} = {error[i]/dt**order:.4g}")
 
     if conv_type == "xy":
         step = (x[1] - x[0]) / (np.asarray(n) - 1)
@@ -138,7 +142,10 @@ def convergence(diffusivity, x, y, t, n, solver, nt=None, nt_scale=None,
         title = rf"Spatial convergence ($n_t$ = {nt_scale} $n^2$)"
     else:
         step = t / np.asarray(nt)
-        order = 1
+        if solver.__name__ == "crank_nicolson":
+            order = 2
+        else:
+            order = 1
         symbol, xlabel = r"\Delta t", r"Time step $\Delta t$"
         title = f"Temporal convergence (n = {n})"
 
